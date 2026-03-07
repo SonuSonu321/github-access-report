@@ -1,9 +1,13 @@
 package com.example.demo.service;
 
 import com.example.demo.client.GithubClient;
+import com.example.demo.model.UserAccess;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.StreamSupport;
 
 @Service
 public class GithubService {
@@ -14,33 +18,50 @@ public class GithubService {
         this.githubClient = githubClient;
     }
 
-    public Map<String, List<String>> generateReport(String org) {
+    public List<UserAccess> generateAccessReport(String org) {
 
-        List<Map<String, Object>> repos = githubClient.getRepositories(org);
+        Map<String, List<String>> userRepoMap = new ConcurrentHashMap<>();
 
-        Map<String, List<String>> userRepoMap = new HashMap<>();
+        try {
 
-        if (repos == null) return userRepoMap;
+            JsonNode repos = githubClient.getRepositories(org);
 
-        for (Map<String, Object> repo : repos) {
+            StreamSupport.stream(repos.spliterator(), true)
+                    .forEach(repo -> {
 
-            String repoName = repo.get("name").toString();
+                        String repoName = repo.get("name").asText();
 
-            List<Map<String, Object>> users =
-                    githubClient.getCollaborators(org, repoName);
+                        try {
 
-            if (users == null) continue;
+                            JsonNode collaborators =
+                                    githubClient.getCollaborators(org, repoName);
 
-            for (Map<String, Object> user : users) {
+                            for (JsonNode user : collaborators) {
 
-                String username = user.get("login").toString();
+                                String username = user.get("login").asText();
 
-                userRepoMap
-                        .computeIfAbsent(username, k -> new ArrayList<>())
-                        .add(repoName);
-            }
+                                userRepoMap
+                                        .computeIfAbsent(username,
+                                                k -> new ArrayList<>())
+                                        .add(repoName);
+                            }
+
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+
+                    });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("Error fetching GitHub data: " + e.getMessage());
         }
 
-        return userRepoMap;
+        List<UserAccess> result = new ArrayList<>();
+
+        userRepoMap.forEach((user, reposList) ->
+                result.add(new UserAccess(user, reposList)));
+
+        return result;
     }
 }

@@ -1,13 +1,13 @@
 package com.example.demo.controller;
 
+import com.example.demo.model.UserAccess;
 import com.example.demo.service.GithubService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
-@RequestMapping("/api/github")
+@RequestMapping("/github")
 public class GithubController {
 
     private final GithubService githubService;
@@ -16,9 +16,9 @@ public class GithubController {
         this.githubService = githubService;
     }
 
-    @GetMapping("/access-report")
-    public Map<String, List<String>> getAccessReport(@RequestParam String org) {
+    @GetMapping("/report/{org}")
+    public List<UserAccess> getAccessReport(@PathVariable String org) {
 
-        return githubService.generateReport(org);
+        return githubService.generateAccessReport(org);
     }
 }

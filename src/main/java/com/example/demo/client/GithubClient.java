@@ -1,51 +1,53 @@
 package com.example.demo.client;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.*;
-
-@Service
+@Component
 public class GithubClient {
+
+    private final RestTemplate restTemplate = new RestTemplate();
 
     @Value("${github.token}")
     private String token;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    // Get repositories of a USER
+    public JsonNode getRepositories(String username) throws Exception {
 
-    public List<Map<String, Object>> getRepositories(String org) {
+        String url = "https://api.github.com/users/" + username + "/repos";
 
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
 
         HttpEntity<String> entity = new HttpEntity<>(headers);
 
-        ResponseEntity<List> response = restTemplate.exchange(
-                "https://api.github.com/users/" + org + "/repos",
-                HttpMethod.GET,
-                entity,
-                List.class
-        );
+        ResponseEntity<String> response =
+                restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
 
-        return response.getBody();
+        ObjectMapper mapper = new ObjectMapper();
+
+        return mapper.readTree(response.getBody());
     }
 
-    public List<Map<String, Object>> getCollaborators(String org, String repo) {
+    // Get collaborators for a repository
+    public JsonNode getCollaborators(String owner, String repo) throws Exception {
+
+        String url = "https://api.github.com/repos/" + owner + "/" + repo + "/collaborators";
 
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
 
         HttpEntity<String> entity = new HttpEntity<>(headers);
 
-        ResponseEntity<List> response = restTemplate.exchange(
-                "https://api.github.com/repos/" + org + "/" + repo + "/collaborators",
-                HttpMethod.GET,
-                entity,
-                List.class
-        );
+        ResponseEntity<String> response =
+                restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
 
-        return response.getBody();
+        ObjectMapper mapper = new ObjectMapper();
+
+        return mapper.readTree(response.getBody());
     }
 }

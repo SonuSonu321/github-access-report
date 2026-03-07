@@ -7,7 +7,8 @@ public class UserAccess {
     private String username;
     private List<String> repositories;
 
-    public UserAccess() {}
+    public UserAccess() {
+    }
 
     public UserAccess(String username, List<String> repositories) {
         this.username = username;
